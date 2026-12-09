@@ -1,0 +1,20 @@
+# Secrets & Azure credentials (NEVER commit to GitHub!)
+.streamlit/secrets.toml
+tomlandformat/
+IoTAccesswithrefcode/
+*.env
+.env*
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.agents/
+
+# Temporary Office lock files & large docs
+~$*.docx
+~$*.xlsx
+*.docx
+*.pdf
+*.fzz
