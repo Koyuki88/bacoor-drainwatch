@@ -1,5 +1,5 @@
 """
-DRAINAGE.AI — Bacoor Smart Drainage & Overflow Risk Monitor
+AgosGuard — Bacoor Hydro-Telemetry & Smart Culvert Monitor
 Cavite State University | Department of Computer & Electronics Engineering (CPEN111)
 """
 
@@ -93,10 +93,10 @@ STATE_INFO = {
 # Page Config & Minimal Clean CSS (Native Dark Theme via .streamlit/config.toml)
 # -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Bacoor DrainWatch · Smart Flood & Culvert Monitor",
+    page_title="AgosGuard · Bacoor Hydro-Telemetry",
     page_icon="🌊",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 st.markdown("""
@@ -114,16 +114,16 @@ html, body, [class*="css"] {
         #0B1120 !important;
 }
 
-/* Remove Streamlit top chrome so nothing clips the page title */
+/* Keep Streamlit top chrome subtle while keeping mobile sidebar toggle easy to tap */
 header[data-testid="stHeader"] {
     background: transparent !important;
-    height: 2rem !important;
+    height: 3rem !important;
 }
 .block-container {
-    padding-top: 2rem !important;
+    padding-top: 2.5rem !important;
     padding-bottom: 2rem !important;
-    padding-left: 2.2rem !important;
-    padding-right: 2.2rem !important;
+    padding-left: 2.0rem !important;
+    padding-right: 2.0rem !important;
     max-width: 100% !important;
 }
 
@@ -314,8 +314,14 @@ section[data-testid="stSidebar"] {
 }
 
 /* Recent Readings Table Card */
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
 .log-table {
     width: 100%;
+    min-width: 340px;
     border-collapse: collapse;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.78rem;
@@ -329,11 +335,55 @@ section[data-testid="stSidebar"] {
     text-transform: uppercase;
     font-size: 0.68rem;
     letter-spacing: 0.06em;
+    white-space: nowrap;
 }
 .log-table td {
     padding: 7px 8px;
     border-bottom: 1px solid rgba(148, 163, 184, 0.08);
     color: #E2E8F0;
+    white-space: nowrap;
+}
+
+/* Mobile & Tablet Responsive Overrides */
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 3.1rem !important;
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+        padding-bottom: 2rem !important;
+    }
+    .page-head {
+        gap: 8px;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+    }
+    .page-title {
+        font-size: 1.25rem !important;
+    }
+    .page-sub {
+        font-size: 0.78rem !important;
+    }
+    .status-badge {
+        font-size: 0.74rem !important;
+        padding: 6px 12px !important;
+    }
+    .card {
+        padding: 12px 14px !important;
+        margin-bottom: 10px !important;
+        border-radius: 12px !important;
+    }
+    .kpi-val {
+        font-size: 1.45rem !important;
+    }
+    .kpi-sub {
+        font-size: 0.74rem !important;
+    }
+    .log-table {
+        font-size: 0.72rem !important;
+    }
+    .log-table th, .log-table td {
+        padding: 6px 6px !important;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -527,8 +577,8 @@ with st.sidebar:
             </svg>
         </div>
         <div>
-            <div class="nav-brand">Bacoor DrainWatch</div>
-            <div class="nav-sub">City Flood &amp; Culvert Monitor</div>
+            <div class="nav-brand">AgosGuard</div>
+            <div class="nav-sub">Bacoor Hydro-Telemetry</div>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -712,16 +762,16 @@ if st.session_state.page == "Overview":
         fig.update_yaxes(title_text="Flow (L/min)", range=[-1.0, 35.0], secondary_y=True, showgrid=False, zeroline=False)
         fig.update_xaxes(title_text="Sample Index (1 Hz)", gridcolor="#1E293B")
         fig.update_layout(
-            title=dict(text="Dual-Sensor Hydraulic Trajectory (Trailing 50s Window)", font=dict(size=14, color="#F8FAFC")),
-            height=385,
-            margin=dict(l=16, r=16, t=44, b=16),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            title=dict(text="Dual-Sensor Hydraulic Trajectory (50s)", font=dict(size=13, color="#F8FAFC"), x=0.01, xanchor="left"),
+            height=360,
+            margin=dict(l=10, r=10, t=42, b=52),
+            legend=dict(orientation="h", yanchor="top", y=-0.20, xanchor="center", x=0.5, font=dict(size=10)),
             hovermode="x unified",
             paper_bgcolor="#111A2E",
             plot_bgcolor="#0C1425",
-            font=dict(color="#CBD5E1", size=11),
+            font=dict(color="#CBD5E1", size=10),
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
         # Compact Timeline Bar underneath the chart
         if st.session_state.source == "Real Dataset (N=2,000)" and total_rows > 0:
@@ -754,11 +804,13 @@ if st.session_state.page == "Overview":
             )
         st.markdown(f"""
         <div class="card" style="margin-top:8px;">
-            <div class="kpi-top"><span class="kpi-label">Recent Telemetry Feed (Latest 6 Readings)</span><span style="font-size:0.72rem;color:#64748B;">1 Hz Empirical Log</span></div>
-            <table class="log-table">
-                <thead><tr><th>Sample</th><th>Time</th><th>Distance</th><th>Flow</th><th>State</th></tr></thead>
-                <tbody>{rows_html}</tbody>
-            </table>
+            <div class="kpi-top"><span class="kpi-label">Recent Telemetry Feed (Latest 6 Readings)</span><span style="font-size:0.72rem;color:#64748B;">1 Hz Log</span></div>
+            <div class="table-wrap">
+                <table class="log-table">
+                    <thead><tr><th>Sample</th><th>Time</th><th>Distance</th><th>Flow</th><th>State</th></tr></thead>
+                    <tbody>{rows_html}</tbody>
+                </table>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -859,12 +911,13 @@ elif st.session_state.page == "Model Benchmark":
                 text=det["cm"], texttemplate="%{text}", textfont={"size": 15, "color": "#FFFFFF"},
             ))
             fig_cm.update_layout(
-                title=f"4×4 Confusion Matrix — {chosen}",
+                title=dict(text=f"Confusion Matrix — {chosen}", font=dict(size=13)),
                 xaxis_title="Predicted", yaxis_title="True Empirical",
                 yaxis=dict(autorange="reversed"),
-                height=380, paper_bgcolor="#111827", plot_bgcolor="#0F172A", font=dict(color="#E2E8F0"),
+                margin=dict(l=12, r=12, t=42, b=24),
+                height=340, paper_bgcolor="#111827", plot_bgcolor="#0F172A", font=dict(color="#E2E8F0", size=11),
             )
-            st.plotly_chart(fig_cm, use_container_width=True)
+            st.plotly_chart(fig_cm, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
         with c2:
             fig_m = go.Figure()
@@ -872,12 +925,14 @@ elif st.session_state.page == "Model Benchmark":
             fig_m.add_trace(go.Bar(name="Recall (%)", x=labels, y=det["r_c"] * 100, marker_color="#EF4444"))
             fig_m.add_trace(go.Bar(name="F1-Score (%)", x=labels, y=det["f_c"] * 100, marker_color="#10B981"))
             fig_m.update_layout(
-                title=f"One-vs-Rest Metrics — {chosen}",
+                title=dict(text=f"Per-Class Metrics — {chosen}", font=dict(size=13)),
                 barmode="group", yaxis=dict(range=[0, 108], gridcolor="#1E293B", title="Score (%)"),
-                height=380, paper_bgcolor="#111827", plot_bgcolor="#0F172A",
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1), font=dict(color="#E2E8F0"),
+                margin=dict(l=12, r=12, t=42, b=52),
+                height=340, paper_bgcolor="#111827", plot_bgcolor="#0F172A",
+                legend=dict(orientation="h", yanchor="top", y=-0.20, xanchor="center", x=0.5, font=dict(size=10)),
+                font=dict(color="#E2E8F0", size=11),
             )
-            st.plotly_chart(fig_m, use_container_width=True)
+            st.plotly_chart(fig_m, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
 # =============================================================================
 # PAGE 3: DATASET & EDA
@@ -908,12 +963,14 @@ elif st.session_state.page == "Dataset & EDA":
             fig_sc.add_vline(x=23.0, line_dash="dot", line_color="#10B981")
             fig_sc.add_hline(y=3.5, line_dash="dashdot", line_color="#38BDF8")
             fig_sc.update_layout(
-                title="2D Feature Space: Distance vs. Flow Rate",
+                title=dict(text="2D Feature Space: Distance vs. Flow", font=dict(size=13)),
                 xaxis_title="Distance (cm)", yaxis_title="Flow Rate (L/min)",
                 xaxis=dict(gridcolor="#1E293B"), yaxis=dict(gridcolor="#1E293B"),
-                height=400, paper_bgcolor="#111827", plot_bgcolor="#0F172A", font=dict(color="#E2E8F0"),
+                margin=dict(l=12, r=12, t=42, b=58),
+                legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5, font=dict(size=10)),
+                height=360, paper_bgcolor="#111827", plot_bgcolor="#0F172A", font=dict(color="#E2E8F0", size=11),
             )
-            st.plotly_chart(fig_sc, use_container_width=True)
+            st.plotly_chart(fig_sc, use_container_width=True, config={"displayModeBar": False, "responsive": True})
 
         with c2:
             vc = df_data["status"].value_counts().reindex(CLASS_ORDER, fill_value=0)
